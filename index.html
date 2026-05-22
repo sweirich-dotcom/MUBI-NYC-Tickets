@@ -1,0 +1,394 @@
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.app { max-width: 680px; margin: 0 auto; padding: 1rem 0; }
+.tab-bar { display: flex; gap: 8px; margin-bottom: 1.5rem; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.tab { padding: 8px 16px; font-size: 14px; cursor: pointer; border: none; background: none; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab.active { color: var(--color-text-primary); border-bottom: 2px solid var(--color-text-primary); font-weight: 500; }
+.screen { display: none; }
+.screen.active { display: block; }
+input, textarea, select { width: 100%; padding: 8px 12px; font-size: 14px; font-family: var(--font-sans); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); margin-top: 4px; }
+textarea { resize: vertical; min-height: 90px; }
+label { font-size: 13px; color: var(--color-text-secondary); display: block; margin-top: 12px; }
+.btn { padding: 8px 18px; border-radius: var(--border-radius-md); font-size: 14px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); }
+.btn-primary { background: var(--color-text-primary); color: var(--color-background-primary); border-color: var(--color-text-primary); }
+.btn:hover { background: var(--color-background-secondary); }
+.btn-primary:hover { opacity: 0.85; background: var(--color-text-primary); }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 10px; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--border-radius-md); font-weight: 500; }
+.badge-open { background: #E6F1FB; color: #0C447C; }
+.badge-progress { background: #FAEEDA; color: #633806; }
+.badge-closed { background: #EAF3DE; color: #27500A; }
+.badge-High { background: #FCEBEB; color: #791F1F; }
+.badge-Medium { background: #FAEEDA; color: #633806; }
+.badge-Low { background: #F1EFE8; color: #444441; }
+.alert { padding: 10px 14px; border-radius: var(--border-radius-md); font-size: 13px; margin-bottom: 1rem; }
+.alert-success { background: #EAF3DE; color: #27500A; border: 0.5px solid #97C459; }
+.alert-error { background: #FCEBEB; color: #791F1F; border: 0.5px solid #F09595; }
+.meta { font-size: 12px; color: var(--color-text-tertiary); }
+.section-title { font-size: 16px; font-weight: 500; margin-bottom: 1rem; color: var(--color-text-primary); }
+.note-admin { background: #FAEEDA; border: 0.5px solid #FAC775; border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 13px; color: #633806; margin-top: 6px; }
+.msg-bubble { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 13px; margin-top: 6px; }
+.msg-from { font-size: 11px; color: var(--color-text-tertiary); margin-bottom: 2px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--color-border-tertiary); border-top-color: var(--color-text-primary); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ticket-id { font-size: 12px; font-family: var(--font-mono); background: var(--color-background-secondary); padding: 2px 7px; border-radius: var(--border-radius-md); color: var(--color-text-secondary); }
+.divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 1rem 0; }
+.filter-bar { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+.filter-btn { padding: 4px 12px; font-size: 12px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; }
+.filter-btn.active { background: var(--color-text-primary); color: var(--color-background-primary); border-color: var(--color-text-primary); }
+.empty-state { text-align: center; padding: 2rem; color: var(--color-text-tertiary); font-size: 14px; }
+.ticket-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ticket-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.ticket-sub { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.expand-btn { font-size: 12px; color: var(--color-text-secondary); cursor: pointer; background: none; border: none; padding: 0; margin-top: 6px; }
+.ticket-detail { margin-top: 10px; display: none; }
+.ticket-detail.open { display: block; }
+.triage-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.loading-overlay { text-align:center; padding: 2rem; color: var(--color-text-secondary); font-size: 14px; }
+</style>
+
+<div class="app">
+  <h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;">MUBI NYC Office Ticketing System</h2>
+
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;">
+    <div style="width:32px;height:32px;border-radius:var(--border-radius-md);background:var(--color-text-primary);display:flex;align-items:center;justify-content:center;">
+      <i class="ti ti-ticket" style="font-size:18px;color:var(--color-background-primary);" aria-hidden="true"></i>
+    </div>
+    <div>
+      <p style="font-size:15px;font-weight:500;color:var(--color-text-primary);">MUBI NYC — Office ticketing</p>
+      <p style="font-size:12px;color:var(--color-text-tertiary);">22 W 27th St, Floor 10</p>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('submit',this)">Submit a ticket</button>
+    <button class="tab" onclick="switchTab('track',this)">Track my ticket</button>
+    <button class="tab" onclick="switchTab('admin',this)">Admin</button>
+  </div>
+
+  <!-- SUBMIT -->
+  <div id="screen-submit" class="screen active">
+    <div id="submit-alert" style="display:none;"></div>
+    <label>Your name<input type="text" id="sub-name" placeholder="e.g. Jamie Lee"></label>
+    <label>Your email<input type="email" id="sub-email" placeholder="e.g. jamie@mubi.com"></label>
+    <div class="field-row" style="margin-top:12px;">
+      <div>
+        <label style="margin-top:0;">Category
+          <select id="sub-cat">
+            <option value="">Select...</option>
+            <option>🔌 AV / Tech</option>
+            <option>🌡️ Temperature / HVAC</option>
+            <option>🚿 Bathroom / Kitchen</option>
+            <option>🪑 Furniture / Equipment</option>
+            <option>🔒 Access / Security</option>
+            <option>🧹 Cleaning / Maintenance</option>
+            <option>📦 Supplies / Delivery</option>
+            <option>💡 Lighting</option>
+            <option>❓ Other</option>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label style="margin-top:0;">Priority
+          <select id="sub-priority">
+            <option value="Low">Low — not urgent</option>
+            <option value="Medium" selected>Medium — soon</option>
+            <option value="High">High — urgent</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <label>Describe the issue
+      <textarea id="sub-desc" placeholder="Please describe what's happening, where, and any relevant details..."></textarea>
+    </label>
+    <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+      <button class="btn btn-primary" id="submit-btn" onclick="submitTicket()">Submit ticket</button>
+    </div>
+  </div>
+
+  <!-- TRACK -->
+  <div id="screen-track" class="screen">
+    <p class="section-title">Track your ticket</p>
+    <label>Ticket ID or your email
+      <input type="text" id="track-input" placeholder="e.g. TKT-001 or jamie@mubi.com">
+    </label>
+    <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="trackTicket()">Look up</button>
+    </div>
+    <div id="track-results" style="margin-top:1.25rem;"></div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="screen-admin" class="screen">
+    <div id="admin-login">
+      <p class="section-title">Admin sign in</p>
+      <label>Password<input type="password" id="admin-pw" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')adminLogin()"></label>
+      <div id="login-err" style="display:none;margin-top:8px;" class="alert alert-error"></div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+        <button class="btn btn-primary" onclick="adminLogin()">Sign in</button>
+      </div>
+    </div>
+    <div id="admin-panel" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <p class="section-title" style="margin-bottom:0;">All tickets</p>
+        <button class="btn" style="font-size:12px;padding:4px 10px;" onclick="adminLogout()">Sign out</button>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="setFilter('All',this)">All</button>
+        <button class="filter-btn" onclick="setFilter('Open',this)">Open</button>
+        <button class="filter-btn" onclick="setFilter('In progress',this)">In progress</button>
+        <button class="filter-btn" onclick="setFilter('Closed',this)">Closed</button>
+      </div>
+      <div id="admin-tickets"><div class="loading-overlay"><span class="spinner"></span>Loading tickets...</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ADMIN_PW = 'Miasma';
+const SLACK_CHANNEL = 'C0AT6R163BJ';
+const STORAGE_KEY = 'mubi_tickets_v1';
+let activeFilter = 'All';
+
+function fmtDate(iso) {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+async function getTickets() {
+  try {
+    const result = await window.storage.get(STORAGE_KEY, true);
+    return result ? JSON.parse(result.value) : [];
+  } catch { return []; }
+}
+
+async function saveTickets(tickets) {
+  try {
+    await window.storage.set(STORAGE_KEY, JSON.stringify(tickets), true);
+  } catch(e) { console.error('Storage error:', e); }
+}
+
+async function genId() {
+  const tickets = await getTickets();
+  return 'TKT-' + String(tickets.length + 1).padStart(3, '0');
+}
+
+function switchTab(t, el) {
+  document.querySelectorAll('.tab').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('screen-' + t).classList.add('active');
+}
+
+async function submitTicket() {
+  const name = document.getElementById('sub-name').value.trim();
+  const email = document.getElementById('sub-email').value.trim();
+  const cat = document.getElementById('sub-cat').value;
+  const priority = document.getElementById('sub-priority').value;
+  const desc = document.getElementById('sub-desc').value.trim();
+  const alertEl = document.getElementById('submit-alert');
+
+  if (!name || !email || !cat || !desc) {
+    alertEl.className = 'alert alert-error';
+    alertEl.innerHTML = 'Please fill in all fields.';
+    alertEl.style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('submit-btn');
+  btn.innerHTML = '<span class="spinner"></span>Submitting...';
+  btn.disabled = true;
+  alertEl.style.display = 'none';
+
+  const id = await genId();
+  const ticket = { id, name, email, cat, priority, desc, status: 'Open', createdAt: new Date().toISOString(), adminNotes: [], messages: [] };
+
+  const tickets = await getTickets();
+  tickets.push(ticket);
+  await saveTickets(tickets);
+  await sendSlackNotification(ticket);
+
+  alertEl.className = 'alert alert-success';
+  alertEl.innerHTML = `<strong>Ticket submitted!</strong> Your ticket ID is <span class="ticket-id">${id}</span>. Save this to track your ticket's progress.`;
+  alertEl.style.display = 'block';
+
+  ['sub-name','sub-email','sub-desc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('sub-cat').value = '';
+  document.getElementById('sub-priority').value = 'Medium';
+  btn.innerHTML = 'Submit ticket';
+  btn.disabled = false;
+}
+
+async function sendSlackNotification(ticket) {
+  const msg = `:ticket: *New office ticket submitted*\n*ID:* ${ticket.id}\n*From:* ${ticket.name} (${ticket.email})\n*Category:* ${ticket.cat}\n*Priority:* ${ticket.priority}\n*Description:* ${ticket.desc}\n_Submitted: ${fmtDate(ticket.createdAt)}_`;
+  try {
+    await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 100,
+        messages: [{ role: 'user', content: `Send this exact message to Slack channel ${SLACK_CHANNEL}: ${msg}` }],
+        mcp_servers: [{ type: 'url', url: 'https://mcp.slack.com/mcp', name: 'slack' }]
+      })
+    });
+  } catch(e) { console.error('Slack error:', e); }
+}
+
+async function trackTicket() {
+  const q = document.getElementById('track-input').value.trim().toLowerCase();
+  const el = document.getElementById('track-results');
+  if (!q) { el.innerHTML = '<p style="font-size:13px;color:var(--color-text-secondary);">Enter a ticket ID or email.</p>'; return; }
+
+  el.innerHTML = '<div class="loading-overlay"><span class="spinner"></span>Looking up...</div>';
+  const tickets = await getTickets();
+  const found = tickets.filter(t => t.id.toLowerCase() === q || t.email.toLowerCase() === q);
+
+  if (!found.length) { el.innerHTML = '<p style="font-size:13px;color:var(--color-text-secondary);">No tickets found for that ID or email.</p>'; return; }
+
+  el.innerHTML = found.slice().reverse().map(t => `
+    <div class="card">
+      <div class="ticket-header">
+        <div>
+          <span class="ticket-id">${t.id}</span>
+          <p class="ticket-title" style="margin-top:4px;">${t.cat}</p>
+          <p class="ticket-sub">${t.name} · ${fmtDate(t.createdAt)}</p>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <span class="badge badge-${t.status==='Open'?'open':t.status==='In progress'?'progress':'closed'}">${t.status}</span>
+          <span class="badge badge-${t.priority}">${t.priority}</span>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--color-text-secondary);margin-top:8px;">${t.desc}</p>
+      ${t.messages.length ? `
+        <hr class="divider">
+        <p style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:4px;">Updates from facilities</p>
+        ${t.messages.map(m => `<div class="msg-bubble"><div class="msg-from">${fmtDate(m.at)}</div>${m.text}</div>`).join('')}
+      ` : ''}
+    </div>`).join('');
+}
+
+function adminLogin() {
+  const pw = document.getElementById('admin-pw').value;
+  if (pw === ADMIN_PW) {
+    document.getElementById('admin-login').style.display = 'none';
+    document.getElementById('admin-panel').style.display = 'block';
+    renderAdminTickets();
+  } else {
+    const err = document.getElementById('login-err');
+    err.textContent = 'Incorrect password.';
+    err.style.display = 'block';
+  }
+}
+
+function adminLogout() {
+  document.getElementById('admin-login').style.display = 'block';
+  document.getElementById('admin-panel').style.display = 'none';
+  document.getElementById('admin-pw').value = '';
+}
+
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderAdminTickets();
+}
+
+async function renderAdminTickets() {
+  const el = document.getElementById('admin-tickets');
+  el.innerHTML = '<div class="loading-overlay"><span class="spinner"></span>Loading tickets...</div>';
+  const tickets = await getTickets();
+  const filtered = activeFilter === 'All' ? tickets : tickets.filter(t => t.status === activeFilter);
+
+  if (!filtered.length) {
+    el.innerHTML = '<div class="empty-state"><i class="ti ti-inbox" style="font-size:28px;display:block;margin-bottom:8px;" aria-hidden="true"></i>No tickets here yet.</div>';
+    return;
+  }
+
+  el.innerHTML = filtered.slice().reverse().map(t => {
+    const origIdx = tickets.indexOf(t);
+    return `
+    <div class="card" id="admin-card-${origIdx}">
+      <div class="ticket-header">
+        <div>
+          <span class="ticket-id">${t.id}</span>
+          <p class="ticket-title" style="margin-top:4px;">${t.cat}</p>
+          <p class="ticket-sub">${t.name} · ${t.email} · ${fmtDate(t.createdAt)}</p>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <span class="badge badge-${t.status==='Open'?'open':t.status==='In progress'?'progress':'closed'}">${t.status}</span>
+          <span class="badge badge-${t.priority}">${t.priority}</span>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--color-text-secondary);margin-top:6px;">${t.desc}</p>
+      <button class="expand-btn" onclick="toggleDetail(${origIdx})"><i class="ti ti-chevron-down" aria-hidden="true"></i> Manage ticket</button>
+      <div class="ticket-detail" id="detail-${origIdx}">
+        <hr class="divider">
+        <div class="triage-row">
+          <label style="margin:0;font-size:12px;">Status:
+            <select onchange="updateField(${origIdx},'status',this.value)" style="width:auto;margin-top:0;padding:4px 8px;font-size:12px;">
+              <option ${t.status==='Open'?'selected':''}>Open</option>
+              <option ${t.status==='In progress'?'selected':''}>In progress</option>
+              <option ${t.status==='Closed'?'selected':''}>Closed</option>
+            </select>
+          </label>
+          <label style="margin:0;font-size:12px;">Priority:
+            <select onchange="updateField(${origIdx},'priority',this.value)" style="width:auto;margin-top:0;padding:4px 8px;font-size:12px;">
+              <option ${t.priority==='Low'?'selected':''}>Low</option>
+              <option ${t.priority==='Medium'?'selected':''}>Medium</option>
+              <option ${t.priority==='High'?'selected':''}>High</option>
+            </select>
+          </label>
+        </div>
+        <p style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-top:12px;margin-bottom:4px;"><i class="ti ti-lock" style="font-size:14px;vertical-align:-2px;" aria-hidden="true"></i> Private admin notes</p>
+        ${t.adminNotes.map(n => `<div class="note-admin"><span style="font-size:10px;opacity:0.7;">${fmtDate(n.at)}</span><br>${n.text}</div>`).join('')}
+        <textarea id="note-${origIdx}" placeholder="Add a private note (only visible to you)..." style="margin-top:6px;min-height:60px;font-size:13px;"></textarea>
+        <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+          <button class="btn" style="font-size:12px;padding:4px 12px;" onclick="addNote(${origIdx})">Save note</button>
+        </div>
+        <p style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-top:12px;margin-bottom:4px;"><i class="ti ti-message" style="font-size:14px;vertical-align:-2px;" aria-hidden="true"></i> Message to ${t.name}</p>
+        ${t.messages.map(m => `<div class="msg-bubble"><div class="msg-from">${fmtDate(m.at)}</div>${m.text}</div>`).join('')}
+        <textarea id="msg-${origIdx}" placeholder="Send an update to the employee — they'll see this on their tracking page..." style="margin-top:6px;min-height:60px;font-size:13px;"></textarea>
+        <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+          <button class="btn btn-primary" style="font-size:12px;padding:4px 12px;" onclick="sendMessage(${origIdx})">Send update</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDetail(idx) {
+  document.getElementById('detail-' + idx).classList.toggle('open');
+}
+
+async function updateField(idx, field, val) {
+  const tickets = await getTickets();
+  tickets[idx][field] = val;
+  await saveTickets(tickets);
+  await renderAdminTickets();
+  document.getElementById('detail-' + idx).classList.add('open');
+}
+
+async function addNote(idx) {
+  const el = document.getElementById('note-' + idx);
+  const text = el.value.trim();
+  if (!text) return;
+  const tickets = await getTickets();
+  tickets[idx].adminNotes.push({ text, at: new Date().toISOString() });
+  await saveTickets(tickets);
+  await renderAdminTickets();
+  document.getElementById('detail-' + idx).classList.add('open');
+}
+
+async function sendMessage(idx) {
+  const el = document.getElementById('msg-' + idx);
+  const text = el.value.trim();
+  if (!text) return;
+  const tickets = await getTickets();
+  tickets[idx].messages.push({ text, at: new Date().toISOString() });
+  await saveTickets(tickets);
+  await renderAdminTickets();
+  document.getElementById('detail-' + idx).classList.add('open');
+}
+</script>
