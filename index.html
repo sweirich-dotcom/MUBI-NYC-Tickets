@@ -283,16 +283,13 @@ async function submitTicket() {
 }
 
 async function sendSlackNotification(ticket) {
-  const msg = `:ticket: *New office ticket submitted*\n*ID:* ${ticket.id}\n*From:* ${ticket.name} (${ticket.email})\n*Category:* ${ticket.cat}\n*Priority:* ${ticket.priority}\n*Description:* ${ticket.desc}\n_Submitted: ${fmtDate(ticket.createdAt)}_`;
+  const priorityEmoji = ticket.priority === 'High' ? '🔴' : ticket.priority === 'Medium' ? '🟡' : '🟢';
   try {
-    await fetch('https://api.anthropic.com/v1/messages', {
+    await fetch('https://hooks.slack.com/services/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', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 100,
-        messages: [{ role: 'user', content: `Send this exact message to Slack channel ${SLACK_CHANNEL}: ${msg}` }],
-        mcp_servers: [{ type: 'url', url: 'https://mcp.slack.com/mcp', name: 'slack' }]
+        text: `:ticket: *New office ticket submitted*\n*ID:* ${ticket.id}\n*From:* ${ticket.name} (${ticket.email})\n*Category:* ${ticket.cat}\n*Priority:* ${priorityEmoji} ${ticket.priority}\n*Description:* ${ticket.desc}\n_Submitted: ${fmtDate(ticket.createdAt)}_`
       })
     });
   } catch(e) { console.error('Slack error:', e); }
